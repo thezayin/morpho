@@ -29,6 +29,6 @@
     ".next/types/**/*.ts",
     ".next/dev/types/**/*.ts",
     "**/*.mts"
-  ],
+, "features/converter/domain/ConvertImageUseCase.ts"  ],
   "exclude": ["node_modules"]
 }
