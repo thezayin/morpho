@@ -1,21 +1,35 @@
 'use client';
 
-import React from 'react';
+import { type ReactNode } from 'react';
+import { strings } from '../../../../core/strings/en';
 
 interface HeroSectionProps {
-  children: React.ReactNode;
+  children: ReactNode;
 }
 
 export function HeroSection({ children }: HeroSectionProps) {
   return (
-    <section className="hero">
-      <h1 className="hero-title">
-        Convert <span className="italic">any</span> image.<br />
-        In <span className="ac">under a second.</span>
+    <section className="hero" aria-labelledby="hero-heading">
+
+      {/* Eyebrow badge */}
+      <div className="hero-eyebrow" aria-hidden="true">
+        <span className="eyebrow-dot" />
+        {strings.hero.eyebrow}
+      </div>
+
+      {/* Main heading */}
+      <h1 id="hero-heading" className="hero-title">
+        {strings.hero.titleStart}{' '}
+        <em className="italic">{strings.hero.titleItalic}</em>{' '}
+        {strings.hero.titleMiddle}
+        <br />
+        <span className="ac">{strings.hero.titleAccent}</span>
       </h1>
-      <p className="hero-sub">
-        Drop your file, pick your format — done. Everything runs inside your browser. Your photos never leave your device.
-      </p>
+
+      {/* Subtitle */}
+      <p className="hero-sub">{strings.hero.subtitle}</p>
+
+      {/* Converter card injected here */}
       {children}
     </section>
   );

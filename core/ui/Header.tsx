@@ -1,115 +1,130 @@
 'use client';
 
-import { useState, useEffect } from 'react';
 import Link from 'next/link';
+import { useState } from 'react';
+import { strings } from '../strings/en';
+import { useTheme } from '../theme/useTheme';
 
 export function Header() {
-  const [isLight, setIsLight] = useState(true);
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const { isDark, toggle } = useTheme();
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
-  // 1. Read memory on mount
-  useEffect(() => {
-    const savedTheme = localStorage.getItem('morphoTheme');
-    if (savedTheme === 'dark') {
-      setIsLight(false);
-    }
-  }, []);
-
-  // 2. Write to memory on toggle
-  useEffect(() => {
-    if (isLight) {
-      document.body.classList.add('lt');
-      localStorage.setItem('morphoTheme', 'light');
-    } else {
-      document.body.classList.remove('lt');
-      localStorage.setItem('morphoTheme', 'dark');
-    }
-  }, [isLight]);
+  const navLinks = [
+    { label: strings.nav.links.features, href: '/#features' },
+    { label: strings.nav.links.formats, href: '/#formats' },
+    { label: strings.nav.links.howItWorks, href: '/#how' },
+    { label: strings.nav.links.faq, href: '/#faq' },
+  ];
 
   return (
-    <header style={{ backdropFilter: 'blur(70px)', WebkitBackdropFilter: 'blur(70px)', position: 'relative', zIndex: 50 }}>
+    <header>
       <nav>
-        {/* LOGO ON FAR LEFT (Closes mobile menu if clicked) */}
-        <Link href="/" className="logo" onClick={() => setIsMobileMenuOpen(false)}>
-          Morpho <span className="logo-dot"></span>
+        {/* Logo */}
+        <Link href="/" className="logo" aria-label="Morpho — go to homepage">
+          {strings.nav.logo}
+          <span className="logo-dot" aria-hidden="true" />
         </Link>
 
-        {/* EVERYTHING ELSE GROUPED ON FAR RIGHT */}
-        <div className="nav-right" style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-          
-          {/* DESKTOP LINKS (Hidden on mobile via CSS) */}
-          <ul className="nav-links">
-            <li><Link href="/#features">Features</Link></li>
-            <li><Link href="/#formats">Formats</Link></li>
-            <li><Link href="/#how">How it works</Link></li>
-            <li><Link href="/#faq">FAQ</Link></li>
-            <li><Link href="/more">More from us</Link></li>
-          </ul>
+        {/* Desktop navigation links */}
+        <ul className="nav-links" role="list">
+          {navLinks.map((link) => (
+            <li key={link.href}>
+              <a href={link.href}>
+                {link.label}
+              </a>
+            </li>
+          ))}
+        </ul>
 
-          {/* THEME TOGGLE */}
-          <button 
-            className="th-btn-circle" 
-            onClick={() => setIsLight(!isLight)}
-            aria-label="Toggle theme"
+        {/* Right side — theme toggle and mobile menu */}
+        <div className="nav-right">
+          {/* Theme toggle button */}
+          <button
+            className="th-btn-circle"
+            onClick={toggle}
+            aria-label={
+              isDark
+                ? strings.nav.themeToggle.toLight
+                : strings.nav.themeToggle.toDark
+            }
+            title={
+              isDark
+                ? strings.nav.themeToggle.toLight
+                : strings.nav.themeToggle.toDark
+            }
           >
-            <span className="th-icon">{isLight ? '☾' : '☀'}</span>
+            <span className="th-icon" aria-hidden="true">
+              {isDark ? '☀' : '☾'}
+            </span>
           </button>
 
-          {/* HAMBURGER BUTTON (Only visible on mobile via CSS) */}
-          <button 
+          {/* Mobile menu button — hidden on desktop via CSS */}
+          <button
             className="mobile-menu-btn"
-            onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-            style={{ 
-              display: 'none', 
-              background: 'transparent', 
-              border: 'none', 
-              color: 'var(--t1)', 
-              cursor: 'pointer',
-              padding: '6px'
-            }}
+            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+            aria-expanded={mobileMenuOpen}
+            aria-controls="mobile-nav"
+            aria-label="Toggle navigation menu"
+            style={{ display: 'none' }}
           >
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
-              {/* If menu is open, show an 'X'. If closed, show '☰' */}
-              {isMobileMenuOpen ? (
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              aria-hidden="true"
+            >
+              {mobileMenuOpen ? (
                 <>
-                  <line x1="18" y1="6" x2="6" y2="18"/>
-                  <line x1="6" y1="6" x2="18" y2="18"/>
+                  <line x1="18" y1="6" x2="6" y2="18" />
+                  <line x1="6" y1="6" x2="18" y2="18" />
                 </>
               ) : (
                 <>
-                  <line x1="3" y1="12" x2="21" y2="12"/>
-                  <line x1="3" y1="6" x2="21" y2="6"/>
-                  <line x1="3" y1="18" x2="21" y2="18"/>
+                  <line x1="3" y1="6" x2="21" y2="6" />
+                  <line x1="3" y1="12" x2="21" y2="12" />
+                  <line x1="3" y1="18" x2="21" y2="18" />
                 </>
               )}
             </svg>
           </button>
-          
         </div>
       </nav>
 
-      {/* MOBILE DROPDOWN MENU */}
-      {isMobileMenuOpen && (
-        <div 
+      {/* Mobile navigation menu */}
+      {mobileMenuOpen && (
+        <div
+          id="mobile-nav"
+          role="navigation"
+          aria-label="Mobile navigation"
           style={{
-            position: 'absolute',
-            top: '100%',
-            left: 0,
-            width: '100%',
-            backgroundColor: 'var(--bg)',
-            borderBottom: '1px solid var(--br2)',
-            padding: '24px 28px',
+            borderTop: '1px solid var(--br)',
+            padding: '12px 28px 20px',
             display: 'flex',
             flexDirection: 'column',
-            gap: '20px',
-            boxShadow: '0 10px 40px rgba(0,0,0,0.1)'
+            gap: '4px',
           }}
         >
-          <Link href="/#features" onClick={() => setIsMobileMenuOpen(false)} style={{ color: 'var(--t1)', textDecoration: 'none', fontWeight: 600, fontSize: '18px' }}>Features</Link>
-          <Link href="/#formats" onClick={() => setIsMobileMenuOpen(false)} style={{ color: 'var(--t1)', textDecoration: 'none', fontWeight: 600, fontSize: '18px' }}>Formats</Link>
-          <Link href="/#how" onClick={() => setIsMobileMenuOpen(false)} style={{ color: 'var(--t1)', textDecoration: 'none', fontWeight: 600, fontSize: '18px' }}>How it works</Link>
-          <Link href="/#faq" onClick={() => setIsMobileMenuOpen(false)} style={{ color: 'var(--t1)', textDecoration: 'none', fontWeight: 600, fontSize: '18px' }}>FAQ</Link>
-          <Link href="/more" onClick={() => setIsMobileMenuOpen(false)} style={{ color: 'var(--ac)', textDecoration: 'none', fontWeight: 700, fontSize: '18px' }}>More from us &rarr;</Link>
+          {navLinks.map((link) => (
+            <a
+              key={link.href}
+              href={link.href}
+              onClick={() => setMobileMenuOpen(false)}
+              style={{
+                padding: '10px 12px',
+                fontSize: '15px',
+                color: 'var(--t2)',
+                textDecoration: 'none',
+                borderRadius: 'var(--r1)',
+                transition: 'color 0.2s, background 0.2s',
+              }}
+            >
+              {link.label}
+            </a>
+          ))}
         </div>
       )}
     </header>

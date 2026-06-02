@@ -1,131 +1,64 @@
-'use client';
+import type { Metadata } from 'next';
+import { buildMetadata } from '../../core/seo/metadata';
+import { Footer } from '../../core/ui/Footer';
+import { Header } from '../../core/ui/Header';
 
-import Link from 'next/link';
-import { useEffect, useState } from 'react';
+export const metadata: Metadata = buildMetadata({
+  title: 'About Morpho',
+  description:
+    'Morpho is a free, private, browser-based image converter. No uploads. No accounts. No nonsense.',
+  path: '/about',
+});
 
 export default function AboutPage() {
-  const [isLight, setIsLight] = useState<boolean>(() => {
-    if (typeof window === 'undefined') return true;
-    return localStorage.getItem('morphoTheme') !== 'dark';
-  });
-
-  useEffect(() => {
-    if (isLight) {
-      document.body.classList.add('lt');
-      localStorage.setItem('morphoTheme', 'light');
-    } else {
-      document.body.classList.remove('lt');
-      localStorage.setItem('morphoTheme', 'dark');
-    }
-  }, [isLight]);
-
   return (
-    <main className="pt-[100px] pb-[120px] relative z-10 min-h-screen">
-      <div className="max-w-[800px] mx-auto px-[28px] relative">
+    <div style={{ minHeight: '100vh', background: 'var(--bg)', color: 'var(--t1)' }}>
+      <Header />
 
-        <div className="absolute top-0 left-[28px]">
-          <Link
-            href="/"
-            className="flex items-center gap-[6px] px-[14px] py-[7px] rounded-[100px] text-[12px] font-medium transition-all duration-200 hover:opacity-80 no-underline"
-            style={{ backgroundColor: 'var(--sf)', border: '1px solid var(--br2)', color: 'var(--t2)', fontFamily: 'var(--fb)' }}
-          >
-            <span className="text-[14px] leading-none mb-[2px]">←</span>
-            <span>Back to Home</span>
-          </Link>
-        </div>
+      <main>
+        <div className="page-content">
+          <h1>About Morpho</h1>
 
-        <div className="absolute top-0 right-[28px]">
-          <button
-            onClick={() => setIsLight(!isLight)}
-            className="flex items-center gap-[6px] px-[14px] py-[7px] rounded-[100px] text-[12px] font-medium transition-all duration-200 hover:opacity-80"
-            style={{ backgroundColor: 'var(--sf)', border: '1px solid var(--br2)', color: 'var(--t2)', fontFamily: 'var(--fb)' }}
-          >
-            <span
-              className="text-[13px] transition-transform duration-400"
-              style={{ transform: isLight ? 'rotate(180deg)' : 'rotate(0deg)' }}
-            >
-              {isLight ? '☽' : '☀'}
-            </span>
-            <span>{isLight ? 'Dark mode' : 'Light mode'}</span>
-          </button>
-        </div>
-
-        <div className="mb-[60px] pt-[60px]">
-          <p className="text-[12px] font-medium tracking-[1.5px] uppercase mb-[14px]" style={{ color: 'var(--ac)' }}>
-            Company
+          <p>
+            Morpho is a free image converter that runs entirely inside your
+            browser. No files are ever uploaded to any server. No account is
+            required. No data is collected beyond what you choose to share.
           </p>
-          <h1 className="text-[clamp(36px,5vw,56px)] font-black tracking-[-1.5px] leading-[1.05] mb-[16px]" style={{ fontFamily: 'var(--fh)', color: 'var(--t1)' }}>
-            About Blackbox.
-          </h1>
-          <p className="text-[16px] font-light" style={{ color: 'var(--t2)' }}>
-            Freelance engineering, open-source development, and lightning-fast digital tools.
+
+          <h2>Why we built this</h2>
+          <p>
+            Every image converter we tried either uploaded your files to a
+            server, required an account, limited your file size, or plastered
+            the interface with aggressive advertising. We wanted something
+            different — a tool that just works, respects your privacy, and gets
+            out of the way.
+          </p>
+
+          <h2>How it works</h2>
+          <p>
+            Morpho uses the Canvas API built into every modern browser to
+            convert images entirely on your device. For Apple HEIC photos, we
+            use a WebAssembly decoder that also runs locally. Nothing ever
+            leaves your device.
+          </p>
+
+          <h2>Supported formats</h2>
+          <p>
+            Morpho supports converting between PNG, JPG, WebP, AVIF, GIF,
+            TIFF, ICO, and PDF. HEIC and HEIF files from iPhone and iPad are
+            also supported as input.
+          </p>
+
+          <h2>Privacy</h2>
+          <p>
+            Your images are never sent anywhere. The conversion happens in your
+            browser using your device&apos;s own processing power. It is private at
+            the architectural level — not just by policy.
           </p>
         </div>
+      </main>
 
-        <div className="flex flex-col gap-[32px] text-[16px] font-light leading-[1.7]" style={{ color: 'var(--t2)' }}>
-          <div>
-            <h2 className="text-[24px] font-bold mb-[12px] tracking-[-0.5px]" style={{ fontFamily: 'var(--fh)', color: 'var(--t1)' }}>
-              Who We Are
-            </h2>
-            <p>
-              Morpho is proudly built and maintained by <strong>Blackbox</strong>, an independent freelance engineering company. We specialize in building fast, secure, and user-centric applications across web and mobile platforms.
-            </p>
-          </div>
-
-          <div>
-            <h2 className="text-[24px] font-bold mb-[12px] tracking-[-0.5px]" style={{ fontFamily: 'var(--fh)', color: 'var(--t1)' }}>
-              Freelance Inquiries
-            </h2>
-            <p className="mb-[12px]">
-              We are currently accepting new clients for freelance development projects. Whether you need a sleek Next.js web application or a robust native mobile app, Blackbox can help bring your vision to life.
-            </p>
-            <p>
-              Get in touch with us at:{' '}
-              <Link
-                href="mailto:theblue.locks@gmail.com"
-                className="font-medium underline transition-opacity hover:opacity-70"
-                style={{ color: 'var(--ac)' }}
-              >
-                theblue.locks@gmail.com
-              </Link>
-            </p>
-          </div>
-
-          <div>
-            <h2 className="text-[24px] font-bold mb-[12px] tracking-[-0.5px]" style={{ fontFamily: 'var(--fh)', color: 'var(--t1)' }}>
-              Open Source & GitHub
-            </h2>
-            <p className="mb-[12px]">
-              We believe in giving back to the developer community. We have a heavy focus on Android development and maintain several open-source Android projects.
-            </p>
-            <p>
-              Developers are always welcome to explore our codebases, submit PRs, and contribute to our ongoing work. Check out our repositories on GitHub at:{' '}
-              <Link
-                href="https://github.com/thezayin"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="font-medium underline transition-opacity hover:opacity-70"
-                style={{ color: 'var(--ac)' }}
-              >
-                @thezayin
-              </Link>
-            </p>
-          </div>
-
-          <div>
-            <h2 className="text-[24px] font-bold mb-[12px] tracking-[-0.5px]" style={{ fontFamily: 'var(--fh)', color: 'var(--t1)' }}>
-              Headquarters
-            </h2>
-            <p>
-              Blackbox<br/>
-              97, Glenny Road<br/>
-              London IG11 8QG<br/>
-              United Kingdom
-            </p>
-          </div>
-        </div>
-
-      </div>
-    </main>
+      <Footer />
+    </div>
   );
 }

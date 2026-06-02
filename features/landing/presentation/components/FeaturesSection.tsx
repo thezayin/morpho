@@ -18,7 +18,7 @@ export function FeaturesSection() {
           <div className="feat-card vis">
             <div className="feat-ico">⚡</div>
             <h3 className="feat-title">Lightning-fast processing</h3>
-            <p className="feat-desc">No server queues. Your browser's own engine converts images in milliseconds. Batch process dozens of files without waiting.</p>
+            <p className="feat-desc">No server queues. Your browser&apos;s own engine converts images in milliseconds. Batch process dozens of files without waiting.</p>
           </div>
           
           <div className="feat-card vis">

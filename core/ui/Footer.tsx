@@ -1,59 +1,65 @@
 'use client';
 
+import Link from 'next/link';
+import { APP_VERSION } from '../../config/version';
+import { strings } from '../strings/en';
+
+const footerLinks = [
+  { label: 'Privacy Policy', href: '/privacy' },
+  { label: 'Terms of Service', href: '/terms' },
+  { label: 'About', href: '/about' },
+  { label: 'Contact', href: '/contact' },
+  { label: 'GitHub', href: 'https://github.com', external: true },
+];
+
 export function Footer() {
-  // Removed the extra comma after the About Us link!
-  const links = [
-    { name: 'Privacy Policy', href: '/privacy' },
-    { name: 'Terms of Service', href: '/terms' },
-    { name: 'About Us', href: '/about' },
-    { name: 'Contact Us', href: '/contact' }
-  ];
-
   return (
-    <footer 
-      className="py-[48px] px-[28px] relative z-10"
-      style={{ borderTop: '1px solid var(--br)' }}
-    >
-      <div className="max-w-[1100px] mx-auto flex justify-between items-center flex-wrap gap-[24px]">
-        
-        {/* LOGO - Now links back to the home page ("/") */}
-        <a 
-          href="/" 
-          className="flex items-center gap-[5px] text-[18px] font-black no-underline"
-          style={{ fontFamily: 'var(--fh)', color: 'var(--t1)' }}
-        >
-          Morpho 
-          <span 
-            className="w-[6px] h-[6px] rounded-full" 
-            style={{ backgroundColor: 'var(--ac)' }} 
-          />
-        </a>
+    <footer>
+      <div className="ft-inner">
+        {/* Logo */}
+        <Link href="/" className="ft-logo" aria-label="Morpho — go to homepage">
+          {strings.nav.logo}
+          <span className="ft-dot" aria-hidden="true" />
+        </Link>
 
-        {/* LINKS */}
-        <ul className="flex gap-[20px] list-none flex-wrap m-0 p-0">
-          {links.map((link) => (
-            <li key={link.name}>
-              {/* Uses the specific href from the array above */}
-              <a 
-                href={link.href} 
-                className="text-[13px] no-underline transition-opacity duration-200 hover:opacity-70"
-                style={{ color: 'var(--t3)' }}
-              >
-                {link.name}
-              </a>
+        {/* Footer links */}
+        <ul className="ft-links" role="list">
+          {footerLinks.map((link) => (
+            <li key={link.href}>
+              {link.external ? (
+        <a        
+                  href={link.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={`${link.label} (opens in new tab)`}
+                >
+                  {link.label}
+                </a>
+              ) : (
+                <Link href={link.href}>
+                  {link.label}
+                </Link>
+              )}
             </li>
           ))}
         </ul>
-
-        {/* COPYRIGHT */}
-        <p 
-          className="w-full text-center text-[12px] mt-[20px]"
-          style={{ color: 'var(--t3)' }}
-        >
-          © 2026 Morpho. All rights reserved. Built for speed and privacy. Zero server-side processing.
-        </p>
-
       </div>
+
+      {/* Copyright */}
+      <p className="ft-copy">
+        {strings.footer.copy}
+        {' '}
+        <span
+          style={{
+            fontSize: '11px',
+            color: 'var(--t3)',
+            opacity: 0.5,
+          }}
+          aria-label={`App version ${APP_VERSION}`}
+        >
+          v{APP_VERSION}
+        </span>
+      </p>
     </footer>
   );
 }

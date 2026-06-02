@@ -1,24 +1,29 @@
-import { OutputFormat, UNSUPPORTED_OUTPUT_FORMATS } from '../../domain/models/ImageFormat';
-import { ImageConverterRepository } from '../../domain/repository/ImageConverterRepository';
+import { strings } from '../../../../core/strings/en';
+import type { OutputFormat } from '../../domain/models/ImageFormat';
+import {
+    LIBRARY_ENCODED_FORMATS,
+    NATIVE_CANVAS_FORMATS,
+    OPAQUE_TARGET_FORMATS,
+    OutputFormatLabels,
+} from '../../domain/models/ImageFormat';
+import type { ImageConverterRepository } from '../../domain/repository/ImageConverterRepository';
+import { encodeGif } from '../encoders/GifEncoder';
+import { encodeIco } from '../encoders/IcoEncoder';
+import { encodePdf } from '../encoders/PdfEncoder';
+import { encodeTiff } from '../encoders/TiffEncoder';
 
 export class BrowserImageConverterImpl implements ImageConverterRepository {
-
   async convert(file: File, targetFormat: OutputFormat): Promise<Blob> {
-
-    // 1. Unsupported format guard — defensive layer in case the UI check is bypassed
-    if (UNSUPPORTED_OUTPUT_FORMATS.has(targetFormat)) {
-      const label = targetFormat.split('/')[1].toUpperCase();
-      throw new Error(`${label} encoding is not yet supported in-browser.`);
-    }
-
-    // 2. Large file protection (50MB limit prevents mobile tab crashes)
+    // 1. File size protection — prevents mobile tab crashes
+    // 50MB is the default — overridable via Remote Config in the hook layer
     if (file.size > 50 * 1024 * 1024) {
-      throw new Error('File is too large. Please select an image under 50MB.');
+      throw new Error(strings.errors.fileTooLarge);
     }
 
     let processableBlob: Blob = file;
 
-    // 3. Intercept HEIC/HEIF files safely
+    // 2. Intercept HEIC/HEIF — these require a WASM decoder
+    // because no browser can natively read HEIC pixel data via canvas
     const isHeic =
       file.type === 'image/heic' ||
       file.type === 'image/heif' ||
@@ -28,14 +33,20 @@ export class BrowserImageConverterImpl implements ImageConverterRepository {
     if (isHeic) {
       let heic2any;
       try {
+        // Dynamic import — only downloaded when a HEIC file is detected
         heic2any = (await import('heic2any')).default;
       } catch {
-        throw new Error('Failed to load the HEIC decoder module. Check your connection.');
+        throw new Error(strings.errors.heicModuleLoad);
       }
 
       try {
+        // Use PNG as the intermediate format only when the final target is PNG.
+        // For all other targets, JPEG intermediate avoids inflating memory
+        // with a large lossless buffer before a lossy final encode.
         const shouldUseLosslessIntermediate = targetFormat === 'image/png';
-        const intermediateFormat = shouldUseLosslessIntermediate ? 'image/png' : 'image/jpeg';
+        const intermediateFormat = shouldUseLosslessIntermediate
+          ? 'image/png'
+          : 'image/jpeg';
 
         const decodedBlob = await heic2any({
           blob: file,
@@ -43,20 +54,23 @@ export class BrowserImageConverterImpl implements ImageConverterRepository {
           quality: 1,
         });
 
-        processableBlob = Array.isArray(decodedBlob) ? decodedBlob[0] : decodedBlob;
+        processableBlob = Array.isArray(decodedBlob)
+          ? decodedBlob[0]
+          : decodedBlob;
       } catch {
-        throw new Error('Failed to decode HEIC/HEIF image. The file might be corrupted.');
+        throw new Error(strings.errors.heicDecode);
       }
     }
 
-    // 4. Native Canvas Engine
+    // 3. Draw the image onto a canvas
     return new Promise((resolve, reject) => {
       const img = new Image();
 
-      // Object URL avoids massive memory bloat from Base64 Data URLs
+      // Object URL avoids base64 string conversion which doubles memory usage
       const objectUrl = URL.createObjectURL(processableBlob);
 
-      img.onload = () => {
+      img.onload = async () => {
+        // Free the object URL immediately after the image is decoded
         URL.revokeObjectURL(objectUrl);
 
         const canvas = document.createElement('canvas');
@@ -65,46 +79,71 @@ export class BrowserImageConverterImpl implements ImageConverterRepository {
 
         const ctx = canvas.getContext('2d');
         if (!ctx) {
-          reject(new Error('Failed to initialize rendering engine.'));
+          reject(new Error(strings.errors.canvasInit));
           return;
         }
 
-        // Pre-fill with white so transparent PNGs do not go black when exported to JPEG
-        if (targetFormat === 'image/jpeg') {
+        // Pre-fill with white for formats that have no alpha channel.
+        // Without this, transparent PNG areas become black in JPEG output.
+        if (OPAQUE_TARGET_FORMATS.has(targetFormat)) {
           ctx.fillStyle = '#FFFFFF';
           ctx.fillRect(0, 0, canvas.width, canvas.height);
         }
 
         ctx.drawImage(img, 0, 0);
 
-        // Only native browser-encodable formats reach this point.
-        // UNSUPPORTED_OUTPUT_FORMATS are already rejected at the top of this method.
-        const nativeFormats = ['image/png', 'image/jpeg', 'image/webp', 'image/avif'];
+        try {
+          // 4. Route to the correct encoder
+          if (NATIVE_CANVAS_FORMATS.has(targetFormat)) {
+            // Native canvas encoding — no library needed
+            // NOTE: quality 0.92 is ignored for PNG (lossless)
+            canvas.toBlob(
+              (blob) => {
+                if (blob) {
+                  resolve(blob);
+                } else {
+                  const label = OutputFormatLabels[targetFormat];
+                  reject(new Error(strings.errors.browserNoSupport(label)));
+                }
+              },
+              targetFormat,
+              0.92
+            );
+          } else if (LIBRARY_ENCODED_FORMATS.has(targetFormat)) {
+            // Library-based encoding — lazy loaded
+            let blob: Blob;
 
-        if (nativeFormats.includes(targetFormat)) {
-          canvas.toBlob(
-            (blob) => {
-              if (blob) {
-                resolve(blob);
-              } else {
-                reject(new Error(
-                  `Your browser does not support encoding to ${targetFormat.split('/')[1].toUpperCase()}.`
-                ));
-              }
-            },
-            targetFormat,
-            0.92
-          );
-        } else {
-          // Should never reach here due to the guard at the top, but kept as a safety net
-          const requestedExt = targetFormat.split('/')[1]?.toUpperCase() || targetFormat;
-          reject(new Error(`Encoding to ${requestedExt} is not supported.`));
+            if (targetFormat === 'image/gif') {
+              blob = await encodeGif(canvas, img.width, img.height);
+            } else if (targetFormat === 'image/tiff') {
+              blob = await encodeTiff(canvas, img.width, img.height);
+            } else if (targetFormat === 'image/x-icon') {
+              blob = await encodeIco(canvas);
+            } else if (targetFormat === 'application/pdf') {
+              blob = await encodePdf(canvas, img.width, img.height);
+            } else {
+              const label = OutputFormatLabels[targetFormat] ?? targetFormat;
+              reject(new Error(strings.errors.browserNoSupport(label)));
+              return;
+            }
+
+            resolve(blob);
+          } else {
+            const label = OutputFormatLabels[targetFormat] ?? targetFormat;
+            reject(new Error(strings.errors.browserNoSupport(label)));
+          }
+        } catch (error) {
+          const message =
+            error instanceof Error
+              ? error.message
+              : strings.errors.unknownError;
+          reject(new Error(message));
         }
       };
 
       img.onerror = () => {
         URL.revokeObjectURL(objectUrl);
-        reject(new Error('Failed to parse the image data.'));
+        reject(new Error(strings.errors.imageParse));
       };
 
       img.src = objectUrl;
